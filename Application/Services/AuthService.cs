@@ -14,102 +14,94 @@ using System.Threading.Tasks;
 
 namespace Application.Services
 {
-    public class AuthService(IUserRepo userRepo, IConfiguration configuration) : IAuthService
+    public class AuthService(IUserRepo userRepo, IAuditLogService auditLogService, IConfiguration configuration) : IAuthService
     {
-        // ═══════════════════════════════════════════════════════════
-        // GİRİŞ: Kullanıcı GirisNo + Şifre ile giriş yapar.
-        // İlk girişte varsayılan şifre (GirisNo'nun kendisi) ile girer.
-        // Response'da IsFirstLogin=true gelirse, frontend şifre değiştirme ekranını açar.
-        // ═══════════════════════════════════════════════════════════
-        public async Task<TokenResponseDto> LoginAsync(LoginDto dto)
+        public async Task<TokenResponseDto?> LoginAsync(LoginDto dto)
         {
             var user = await userRepo.GetByGirisNoAsync(dto.GirisNo);
 
             if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
-                return null; // Controller 401 döndürecek
+                return null;
 
             return BuildTokenResponse(user);
         }
 
-        // ═══════════════════════════════════════════════════════════
-        // ŞİFRE DEĞİŞTİR: Kullanıcı eski şifresini doğrulayıp yeni şifre belirler.
-        // İlk giriş sonrası zorunlu olarak çağrılır.
-        // ═══════════════════════════════════════════════════════════
-        public async Task<bool> ChangePasswordAsync(ChangePasswordDto dto)
+        public async Task<TokenResponseDto?> ChangePasswordAsync(int userId, ChangePasswordDto dto)
         {
-            var user = await userRepo.GetByGirisNoAsync(dto.GirisNo);
+            var user = await userRepo.GetByIdAsync(userId);
             if (user == null)
-                return false;
+                return null;
 
-            // Eski şifreyi doğrula
             if (!BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, user.PasswordHash))
-                return false;
+                return null;
 
-            // Yeni şifreyi kaydet
             user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
             user.IsFirstLogin = false;
+            user.TokenVersion++;
             await userRepo.UpdateAsync(user);
 
-            return true;
+            await auditLogService.LogAsync(user.Id, user.GirisNo, "SifreDegistirme", "User", user.Id.ToString());
+
+            return BuildTokenResponse(user);
         }
 
-        // ═══════════════════════════════════════════════════════════
-        // OTOMATİK HESAP: Müdür bir öğrenci eklediğinde, arka planda
-        // otomatik olarak o öğrenci için bir User kaydı oluşturulur.
-        // Varsayılan şifre = Öğrenci Numarası (ilk girişte değiştirecek)
-        // ═══════════════════════════════════════════════════════════
+        public async Task LogoutAsync(int userId)
+        {
+            var user = await userRepo.GetByIdAsync(userId);
+            if (user == null) return;
+
+            user.TokenVersion++;
+            await userRepo.UpdateAsync(user);
+
+            await auditLogService.LogAsync(user.Id, user.GirisNo, "Cikis", "User", user.Id.ToString());
+        }
+
         public async Task CreateUserForOgrenciAsync(Ogrenci ogrenci)
         {
-            // Zaten bir hesabı varsa tekrar oluşturma
             if (await userRepo.GirisNoExistsAsync(ogrenci.Ogrenci_No))
-                return;
+                throw new InvalidOperationException($"'{ogrenci.Ogrenci_No}' giriş numarası başka bir kullanıcıya tanımlıdır.");
 
             var user = new User
             {
                 GirisNo = ogrenci.Ogrenci_No,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(ogrenci.Ogrenci_No), // Varsayılan şifre = Öğrenci No
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(ogrenci.Ogrenci_No),
                 Role = Role.Ogrenci,
                 Ogrenci_id = ogrenci.Id,
-                IsFirstLogin = true
+                IsFirstLogin = true,
+                TokenVersion = 1
             };
 
             await userRepo.AddAsync(user);
         }
 
-        // ═══════════════════════════════════════════════════════════
-        // OTOMATİK HESAP: Müdür bir personel eklediğinde, arka planda
-        // otomatik olarak o personel için bir User kaydı oluşturulur.
-        // Varsayılan şifre = TC Kimlik No (ilk girişte değiştirecek)
-        // ═══════════════════════════════════════════════════════════
         public async Task CreateUserForPersonelAsync(Personel personel)
         {
-            // Zaten bir hesabı varsa tekrar oluşturma
             if (await userRepo.GirisNoExistsAsync(personel.TC))
-                return;
+                throw new InvalidOperationException($"'{personel.TC}' giriş numarası başka bir kullanıcıya tanımlıdır.");
 
-            var role = personel.jobTitle switch
-            {
-                JobTitle.Mudur => Role.Mudur,
-                JobTitle.MudurYardimci => Role.MudurYardimcisi,
-                JobTitle.Ogretmen => Role.Ogretmen,
-                _ => throw new InvalidOperationException("Geçersiz JobTitle")
-            };
+            var role = MapJobTitleToRole(personel.jobTitle);
 
             var user = new User
             {
                 GirisNo = personel.TC,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(personel.TC), // Varsayılan şifre = TC
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(personel.TC),
                 Role = role,
                 personel_id = personel.PerId,
-                IsFirstLogin = true
+                IsFirstLogin = true,
+                TokenVersion = 1
             };
 
             await userRepo.AddAsync(user);
         }
 
-        // ═══════════════════════════════════════════════════════════
-        // YARDIMCI METODLAR
-        // ═══════════════════════════════════════════════════════════
+        public static Role MapJobTitleToRole(JobTitle jobTitle) => jobTitle switch
+        {
+            JobTitle.Mudur => Role.Mudur,
+            JobTitle.MudurYardimci => Role.MudurYardimcisi,
+            JobTitle.Ogretmen => Role.Ogretmen,
+            _ => throw new InvalidOperationException("Geçersiz JobTitle")
+        };
+
         private TokenResponseDto BuildTokenResponse(User user)
         {
             var token = GenerateJwtToken(user);
@@ -137,9 +129,9 @@ namespace Application.Services
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Name, user.GirisNo),
                 new Claim(ClaimTypes.Role, user.Role.ToString()),
+                new Claim("TokenVersion", user.TokenVersion.ToString())
             };
 
-            // Öğretmenin kendi dersini kontrol edebilmesi için PersonelId claim'i
             if (user.personel_id.HasValue)
                 claims.Add(new Claim("PersonelId", user.personel_id.Value.ToString()));
 
@@ -150,7 +142,7 @@ namespace Application.Services
 
             var token = new JwtSecurityToken(
                 issuer: configuration["Jwt:Issuer"],
-                audience: configuration["Jwt:Issuer"],
+                audience: configuration["Jwt:Audience"],
                 claims: claims,
                 expires: DateTime.UtcNow.AddHours(hours),
                 signingCredentials: creds

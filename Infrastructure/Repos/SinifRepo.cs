@@ -1,8 +1,8 @@
 using Application.Services;
 using Domain.Entity;
 using Microsoft.EntityFrameworkCore;
-using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Infrastructure.Repos
@@ -11,25 +11,63 @@ namespace Infrastructure.Repos
     {
         public async Task<IEnumerable<Sinif>> GetAllSinif()
         {
-            return await context.Sinifs.ToListAsync();
+            return await context.Sinifs
+                .Include(s => s.AkademikYil)
+                .Include(s => s.Ogrenciler)
+                .AsNoTracking()
+                .ToListAsync();
         }
 
-        public async Task<Sinif> GetSinifById(int id)
+        public async Task<(List<Sinif> Items, int TotalCount)> GetPagedAsync(int page, int pageSize, string? search = null)
         {
-            var sinif = await context.Sinifs.FirstOrDefaultAsync(a => a.Sinif_Id == id);
-            if (sinif != null)
-                return sinif;
+            var query = context.Sinifs
+                .Include(s => s.AkademikYil)
+                .Include(s => s.Ogrenciler)
+                .AsNoTracking()
+                .AsQueryable();
 
-            return new Sinif();
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                query = query.Where(s => s.SinifNo.Contains(term) || s.Alan.Contains(term));
+            }
+
+            int totalCount = await query.CountAsync();
+            var items = await query
+                .OrderBy(s => s.Seviye)
+                .ThenBy(s => s.Sube)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            return (items, totalCount);
         }
 
-        public async Task<Sinif> GetSinifBySinifNo(string sinifNo)
+        public async Task<Sinif?> GetSinifById(int id)
         {
-            var sinif = await context.Sinifs.FirstOrDefaultAsync(a => a.SinifNo == sinifNo);
-            if (sinif != null)
-                return sinif;
+            return await context.Sinifs
+                .Include(s => s.AkademikYil)
+                .Include(s => s.Ogrenciler)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(a => a.Sinif_Id == id);
+        }
 
-            return new Sinif();
+        public async Task<Sinif?> GetSinifBySinifNo(string sinifNo)
+        {
+            return await context.Sinifs
+                .Include(s => s.AkademikYil)
+                .Include(s => s.Ogrenciler)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(a => a.SinifNo == sinifNo);
+        }
+
+        public async Task<bool> ExistsInYearAsync(string sinifNo, int? akademikYilId, int? excludeId = null)
+        {
+            var query = context.Sinifs.Where(s => s.SinifNo == sinifNo && s.AkademikYilId == akademikYilId);
+            if (excludeId.HasValue)
+                query = query.Where(s => s.Sinif_Id != excludeId.Value);
+
+            return await query.AnyAsync();
         }
 
         public async Task<Sinif> AddSinif(Sinif sinif)

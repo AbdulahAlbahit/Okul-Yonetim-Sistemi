@@ -1,11 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace Domain.Entity
 {
     public enum SinavType
     {
-        Vize=1,Final
+        Yazili1 = 1,
+        Yazili2 = 2,
+        Performans1 = 3,
+        Performans2 = 4,
+        Proje = 5
     }
 }

@@ -22,6 +22,116 @@ namespace Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Domain.Entity.AkademikYil", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateOnly>("BaslangicTarihi")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("BitisTarihi")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Ad")
+                        .IsUnique();
+
+                    b.ToTable("AkademikYillar");
+                });
+
+            modelBuilder.Entity("Domain.Entity.AuditLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Detay")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EntityAdi")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EntityId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("GirisNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Islem")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AuditLogs");
+                });
+
+            modelBuilder.Entity("Domain.Entity.Bildirim", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Baslik")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("GonderenPersonelId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("GonderenUserId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Mesaj")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Tip")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GonderenPersonelId");
+
+                    b.HasIndex("GonderenUserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Bildirimler");
+                });
+
             modelBuilder.Entity("Domain.Entity.Ders", b =>
                 {
                     b.Property<int>("Ders_Id")
@@ -32,14 +142,221 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("DersAdi")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int?>("Kredi")
-                        .HasColumnType("int");
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Ders_Id");
 
+                    b.HasIndex("DersAdi")
+                        .IsUnique();
+
                     b.ToTable("Derss");
+                });
+
+            modelBuilder.Entity("Domain.Entity.DersAtama", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AkademikYilId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DersId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PersonelId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SinifId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AkademikYilId");
+
+                    b.HasIndex("DersId");
+
+                    b.HasIndex("PersonelId");
+
+                    b.HasIndex("SinifId", "DersId", "AkademikYilId")
+                        .IsUnique();
+
+                    b.ToTable("DersAtamalar");
+                });
+
+            modelBuilder.Entity("Domain.Entity.Devamsizlik", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Aciklama")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("DersId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DonemId")
+                        .HasColumnType("int");
+
+                    b.Property<float>("GunKarsiligi")
+                        .HasColumnType("real");
+
+                    b.Property<int?>("KaydedenPersonelId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("KaydedenUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OgrenciId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Sure")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("Tarih")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Tur")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DersId");
+
+                    b.HasIndex("DonemId");
+
+                    b.HasIndex("KaydedenPersonelId");
+
+                    b.HasIndex("KaydedenUserId");
+
+                    b.HasIndex("OgrenciId");
+
+                    b.ToTable("Devamsizliklar");
+                });
+
+            modelBuilder.Entity("Domain.Entity.Donem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("AkademikYilId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("BaslangicTarihi")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("BitisTarihi")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AkademikYilId");
+
+                    b.ToTable("Donemler");
+                });
+
+            modelBuilder.Entity("Domain.Entity.Duyuru", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Baslik")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("GecerlilikTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("HedefRol")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Icerik")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("YayinTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("YayinlayanPersonelId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("YayinlayanUserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("YayinlayanPersonelId");
+
+                    b.HasIndex("YayinlayanUserId");
+
+                    b.ToTable("Duyurular");
+                });
+
+            modelBuilder.Entity("Domain.Entity.DuyuruSinif", b =>
+                {
+                    b.Property<int>("DuyuruId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SinifId")
+                        .HasColumnType("int");
+
+                    b.HasKey("DuyuruId", "SinifId");
+
+                    b.HasIndex("SinifId");
+
+                    b.ToTable("DuyuruSiniflar");
+                });
+
+            modelBuilder.Entity("Domain.Entity.Mufredat", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AkademikYilId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Alan")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("DersId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("HaftalikSaat")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Seviye")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DersId");
+
+                    b.HasIndex("AkademikYilId", "Seviye", "Alan", "DersId")
+                        .IsUnique();
+
+                    b.ToTable("Mufredatlar");
                 });
 
             modelBuilder.Entity("Domain.Entity.Ogrenci", b =>
@@ -49,6 +366,9 @@ namespace Infrastructure.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly?>("DogumTarihi")
+                        .HasColumnType("date");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -68,15 +388,8 @@ namespace Infrastructure.Migrations
                     b.Property<int>("Veli_Id")
                         .HasColumnType("int");
 
-                    b.Property<int?>("age")
-                        .HasColumnType("int");
-
                     b.Property<bool>("hasPassword")
                         .HasColumnType("bit");
-
-                    b.Property<string>("sube")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(1)");
 
                     b.HasKey("Id");
 
@@ -88,6 +401,41 @@ namespace Infrastructure.Migrations
                     b.HasIndex("Veli_Id");
 
                     b.ToTable("Ogrencis");
+                });
+
+            modelBuilder.Entity("Domain.Entity.OgrenciKayit", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AkademikYilId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("AktifMi")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("KayitTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("OgrenciId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SinifId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AkademikYilId");
+
+                    b.HasIndex("SinifId");
+
+                    b.HasIndex("OgrenciId", "AkademikYilId")
+                        .IsUnique();
+
+                    b.ToTable("OgrenciKayitlar");
                 });
 
             modelBuilder.Entity("Domain.Entity.OgrenciSinav", b =>
@@ -109,9 +457,10 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Ogrenci_Sinav_Id");
 
-                    b.HasIndex("Ogrenci_id");
-
                     b.HasIndex("Sinav_id");
+
+                    b.HasIndex("Ogrenci_id", "Sinav_id")
+                        .IsUnique();
 
                     b.ToTable("OgrenciSinavs");
                 });
@@ -124,7 +473,7 @@ namespace Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PerId"));
 
-                    b.Property<int>("DersId")
+                    b.Property<int?>("DersId")
                         .HasColumnType("int");
 
                     b.Property<string>("Gender")
@@ -139,7 +488,6 @@ namespace Infrastructure.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("UzmanAlani")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("age")
@@ -175,6 +523,9 @@ namespace Infrastructure.Migrations
                     b.Property<int>("Day")
                         .HasColumnType("int");
 
+                    b.Property<int?>("DonemId")
+                        .HasColumnType("int");
+
                     b.Property<int>("Per_id")
                         .HasColumnType("int");
 
@@ -188,6 +539,8 @@ namespace Infrastructure.Migrations
                         .HasColumnType("time");
 
                     b.HasKey("Program_Id");
+
+                    b.HasIndex("DonemId");
 
                     b.HasIndex("Per_id");
 
@@ -206,20 +559,38 @@ namespace Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Sinav_Id"));
 
+                    b.Property<int?>("DersAtamaId")
+                        .HasColumnType("int");
+
                     b.Property<int>("Ders_Id")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DonemId")
                         .HasColumnType("int");
 
                     b.Property<int>("Hoca_Id")
                         .HasColumnType("int");
 
+                    b.Property<DateOnly>("SinavTarihi")
+                        .HasColumnType("date");
+
                     b.Property<int>("SinavType")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Sinif_Id")
                         .HasColumnType("int");
 
                     b.HasKey("Sinav_Id");
 
+                    b.HasIndex("DersAtamaId");
+
                     b.HasIndex("Ders_Id");
 
+                    b.HasIndex("DonemId");
+
                     b.HasIndex("Hoca_Id");
+
+                    b.HasIndex("Sinif_Id");
 
                     b.ToTable("Sinavs");
                 });
@@ -232,11 +603,34 @@ namespace Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Sinif_Id"));
 
+                    b.Property<int?>("AkademikYilId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Alan")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Kapasite")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Seviye")
+                        .HasColumnType("int");
+
                     b.Property<string>("SinifNo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Sube")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Sinif_Id");
+
+                    b.HasIndex("AkademikYilId");
+
+                    b.HasIndex("SinifNo", "AkademikYilId")
+                        .IsUnique()
+                        .HasFilter("[AkademikYilId] IS NOT NULL");
 
                     b.ToTable("Sinifs");
                 });
@@ -251,7 +645,7 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("GirisNo")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<bool>("IsFirstLogin")
                         .HasColumnType("bit");
@@ -266,10 +660,16 @@ namespace Infrastructure.Migrations
                     b.Property<int>("Role")
                         .HasColumnType("int");
 
+                    b.Property<int>("TokenVersion")
+                        .HasColumnType("int");
+
                     b.Property<int?>("personel_id")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("GirisNo")
+                        .IsUnique();
 
                     b.HasIndex("Ogrenci_id")
                         .IsUnique()
@@ -310,6 +710,174 @@ namespace Infrastructure.Migrations
                     b.ToTable("Velis");
                 });
 
+            modelBuilder.Entity("Domain.Entity.Bildirim", b =>
+                {
+                    b.HasOne("Domain.Entity.Personel", "GonderenPersonel")
+                        .WithMany("GonderilenBildirimler")
+                        .HasForeignKey("GonderenPersonelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entity.User", "GonderenUser")
+                        .WithMany()
+                        .HasForeignKey("GonderenUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entity.User", "User")
+                        .WithMany("Bildirimler")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("GonderenPersonel");
+
+                    b.Navigation("GonderenUser");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Domain.Entity.DersAtama", b =>
+                {
+                    b.HasOne("Domain.Entity.AkademikYil", "AkademikYil")
+                        .WithMany("DersAtamalar")
+                        .HasForeignKey("AkademikYilId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entity.Ders", "Ders")
+                        .WithMany("DersAtamalar")
+                        .HasForeignKey("DersId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entity.Personel", "Personel")
+                        .WithMany("DersAtamalar")
+                        .HasForeignKey("PersonelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entity.Sinif", "Sinif")
+                        .WithMany("DersAtamalar")
+                        .HasForeignKey("SinifId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AkademikYil");
+
+                    b.Navigation("Ders");
+
+                    b.Navigation("Personel");
+
+                    b.Navigation("Sinif");
+                });
+
+            modelBuilder.Entity("Domain.Entity.Devamsizlik", b =>
+                {
+                    b.HasOne("Domain.Entity.Ders", "Ders")
+                        .WithMany("Devamsizliklar")
+                        .HasForeignKey("DersId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entity.Donem", "Donem")
+                        .WithMany("Devamsizliklar")
+                        .HasForeignKey("DonemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entity.Personel", "KaydedenPersonel")
+                        .WithMany("AlinanYoklamalar")
+                        .HasForeignKey("KaydedenPersonelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entity.User", "KaydedenUser")
+                        .WithMany()
+                        .HasForeignKey("KaydedenUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entity.Ogrenci", "Ogrenci")
+                        .WithMany("Devamsizliklar")
+                        .HasForeignKey("OgrenciId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Ders");
+
+                    b.Navigation("Donem");
+
+                    b.Navigation("KaydedenPersonel");
+
+                    b.Navigation("KaydedenUser");
+
+                    b.Navigation("Ogrenci");
+                });
+
+            modelBuilder.Entity("Domain.Entity.Donem", b =>
+                {
+                    b.HasOne("Domain.Entity.AkademikYil", "AkademikYil")
+                        .WithMany("Donemler")
+                        .HasForeignKey("AkademikYilId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AkademikYil");
+                });
+
+            modelBuilder.Entity("Domain.Entity.Duyuru", b =>
+                {
+                    b.HasOne("Domain.Entity.Personel", "YayinlayanPersonel")
+                        .WithMany("Duyurular")
+                        .HasForeignKey("YayinlayanPersonelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entity.User", "YayinlayanUser")
+                        .WithMany()
+                        .HasForeignKey("YayinlayanUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("YayinlayanPersonel");
+
+                    b.Navigation("YayinlayanUser");
+                });
+
+            modelBuilder.Entity("Domain.Entity.DuyuruSinif", b =>
+                {
+                    b.HasOne("Domain.Entity.Duyuru", "Duyuru")
+                        .WithMany("HedefSiniflar")
+                        .HasForeignKey("DuyuruId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entity.Sinif", "Sinif")
+                        .WithMany("DuyuruSiniflar")
+                        .HasForeignKey("SinifId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Duyuru");
+
+                    b.Navigation("Sinif");
+                });
+
+            modelBuilder.Entity("Domain.Entity.Mufredat", b =>
+                {
+                    b.HasOne("Domain.Entity.AkademikYil", "AkademikYil")
+                        .WithMany("Mufredatlar")
+                        .HasForeignKey("AkademikYilId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entity.Ders", "Ders")
+                        .WithMany("Mufredatlar")
+                        .HasForeignKey("DersId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AkademikYil");
+
+                    b.Navigation("Ders");
+                });
+
             modelBuilder.Entity("Domain.Entity.Ogrenci", b =>
                 {
                     b.HasOne("Domain.Entity.Sinif", "sinif")
@@ -327,6 +895,33 @@ namespace Infrastructure.Migrations
                     b.Navigation("sinif");
 
                     b.Navigation("veli");
+                });
+
+            modelBuilder.Entity("Domain.Entity.OgrenciKayit", b =>
+                {
+                    b.HasOne("Domain.Entity.AkademikYil", "AkademikYil")
+                        .WithMany("OgrenciKayitlar")
+                        .HasForeignKey("AkademikYilId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entity.Ogrenci", "Ogrenci")
+                        .WithMany("OgrenciKayitlar")
+                        .HasForeignKey("OgrenciId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entity.Sinif", "Sinif")
+                        .WithMany("OgrenciKayitlar")
+                        .HasForeignKey("SinifId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AkademikYil");
+
+                    b.Navigation("Ogrenci");
+
+                    b.Navigation("Sinif");
                 });
 
             modelBuilder.Entity("Domain.Entity.OgrenciSinav", b =>
@@ -353,14 +948,18 @@ namespace Infrastructure.Migrations
                     b.HasOne("Domain.Entity.Ders", "Ders")
                         .WithMany("Personels")
                         .HasForeignKey("DersId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Ders");
                 });
 
             modelBuilder.Entity("Domain.Entity.Program", b =>
                 {
+                    b.HasOne("Domain.Entity.Donem", "Donem")
+                        .WithMany("Programlar")
+                        .HasForeignKey("DonemId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Domain.Entity.Personel", "Personel")
                         .WithMany("Programs")
                         .HasForeignKey("Per_id")
@@ -379,6 +978,8 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("Donem");
+
                     b.Navigation("Personel");
 
                     b.Navigation("Sinif");
@@ -388,11 +989,21 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entity.Sinav", b =>
                 {
+                    b.HasOne("Domain.Entity.DersAtama", "DersAtama")
+                        .WithMany("Sinavlar")
+                        .HasForeignKey("DersAtamaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Domain.Entity.Ders", "ders")
                         .WithMany("Sinavlar")
                         .HasForeignKey("Ders_Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Domain.Entity.Donem", "Donem")
+                        .WithMany("Sinavlar")
+                        .HasForeignKey("DonemId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Domain.Entity.Personel", "personel")
                         .WithMany("Sinavs")
@@ -400,9 +1011,30 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Entity.Sinif", "Sinif")
+                        .WithMany("Sinavlar")
+                        .HasForeignKey("Sinif_Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("DersAtama");
+
+                    b.Navigation("Donem");
+
+                    b.Navigation("Sinif");
+
                     b.Navigation("ders");
 
                     b.Navigation("personel");
+                });
+
+            modelBuilder.Entity("Domain.Entity.Sinif", b =>
+                {
+                    b.HasOne("Domain.Entity.AkademikYil", "AkademikYil")
+                        .WithMany("Siniflar")
+                        .HasForeignKey("AkademikYilId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AkademikYil");
                 });
 
             modelBuilder.Entity("Domain.Entity.User", b =>
@@ -422,8 +1054,27 @@ namespace Infrastructure.Migrations
                     b.Navigation("Personel");
                 });
 
+            modelBuilder.Entity("Domain.Entity.AkademikYil", b =>
+                {
+                    b.Navigation("DersAtamalar");
+
+                    b.Navigation("Donemler");
+
+                    b.Navigation("Mufredatlar");
+
+                    b.Navigation("OgrenciKayitlar");
+
+                    b.Navigation("Siniflar");
+                });
+
             modelBuilder.Entity("Domain.Entity.Ders", b =>
                 {
+                    b.Navigation("DersAtamalar");
+
+                    b.Navigation("Devamsizliklar");
+
+                    b.Navigation("Mufredatlar");
+
                     b.Navigation("Personels");
 
                     b.Navigation("Programs");
@@ -431,8 +1082,31 @@ namespace Infrastructure.Migrations
                     b.Navigation("Sinavlar");
                 });
 
+            modelBuilder.Entity("Domain.Entity.DersAtama", b =>
+                {
+                    b.Navigation("Sinavlar");
+                });
+
+            modelBuilder.Entity("Domain.Entity.Donem", b =>
+                {
+                    b.Navigation("Devamsizliklar");
+
+                    b.Navigation("Programlar");
+
+                    b.Navigation("Sinavlar");
+                });
+
+            modelBuilder.Entity("Domain.Entity.Duyuru", b =>
+                {
+                    b.Navigation("HedefSiniflar");
+                });
+
             modelBuilder.Entity("Domain.Entity.Ogrenci", b =>
                 {
+                    b.Navigation("Devamsizliklar");
+
+                    b.Navigation("OgrenciKayitlar");
+
                     b.Navigation("OgrenciSinavs");
 
                     b.Navigation("User")
@@ -441,6 +1115,14 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entity.Personel", b =>
                 {
+                    b.Navigation("AlinanYoklamalar");
+
+                    b.Navigation("DersAtamalar");
+
+                    b.Navigation("Duyurular");
+
+                    b.Navigation("GonderilenBildirimler");
+
                     b.Navigation("Programs");
 
                     b.Navigation("Sinavs");
@@ -456,9 +1138,22 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entity.Sinif", b =>
                 {
+                    b.Navigation("DersAtamalar");
+
+                    b.Navigation("DuyuruSiniflar");
+
+                    b.Navigation("OgrenciKayitlar");
+
                     b.Navigation("Ogrenciler");
 
+                    b.Navigation("Sinavlar");
+
                     b.Navigation("programs");
+                });
+
+            modelBuilder.Entity("Domain.Entity.User", b =>
+                {
+                    b.Navigation("Bildirimler");
                 });
 
             modelBuilder.Entity("Domain.Entity.Veli", b =>

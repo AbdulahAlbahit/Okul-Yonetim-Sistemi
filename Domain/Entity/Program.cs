@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -22,5 +22,8 @@ namespace Domain.Entity
      
         public int Sinif_id {  get; set; }
         public Sinif Sinif {  set; get; }
+
+        public int? DonemId { get; set; }
+        public Donem Donem { get; set; }
     }
 }

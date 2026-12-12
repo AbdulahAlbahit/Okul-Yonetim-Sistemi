@@ -1,42 +1,47 @@
 using Application.CreationDto;
+using Application.DetailDto;
 using Application.IServices;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
-using Application.DetailDto;
 
 namespace WepApi.Controllers
 {
     [Route("[controller]")]
     [ApiController]
+    [Authorize]
     public class SinifController(ISinifService service) : ControllerBase
     {
         [HttpGet]
-        public async Task<ActionResult<System.Collections.Generic.List<Application.DetailDto.SinifDetailDto>>> GetAll()
+        public async Task<ActionResult<PagedResultDto<SinifDetailDto>>> GetAll(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20,
+            [FromQuery] string? search = null)
         {
-            var sinifs = await service.GetAllSinifsAsync();
-            return System.Linq.Enumerable.ToList(sinifs);
+            var result = await service.GetPagedAsync(page, pageSize, search);
+            return Ok(result);
         }
 
         [HttpGet("{id:int}")]
-        public async Task<ActionResult<Application.DetailDto.SinifDetailDto>> GetById(int id)
+        public async Task<ActionResult<SinifDetailDto>> GetById(int id)
         {
             var sinif = await service.GetSinifByIdAsync(id);
-            if (sinif == null || sinif.Sinif_Id == 0)
+            if (sinif == null)
                 return NotFound("Sınıf bulunamadı.");
-            return sinif;
+            return Ok(sinif);
         }
 
         [HttpGet("by-no/{sinifNo}")]
         public async Task<ActionResult<SinifDetailDto>> GetBySinifNo(string sinifNo)
         {
             var sinif = await service.GetSinifBySinifNoAsync(sinifNo);
-            if (sinif == null || sinif.Sinif_Id == 0)
+            if (sinif == null)
                 return NotFound("Sınıf bulunamadı.");
-            return sinif;
+            return Ok(sinif);
         }
 
         [HttpPost]
+        [Authorize(Roles = "MudurYardimcisi,Mudur")]
         public async Task<ActionResult<SinifDetailDto>> Create([FromBody] CreateAndUpdateSinifDto createDto)
         {
             if (!ModelState.IsValid)
@@ -47,6 +52,7 @@ namespace WepApi.Controllers
         }
 
         [HttpPut("{id:int}")]
+        [Authorize(Roles = "MudurYardimcisi,Mudur")]
         public async Task<ActionResult<SinifDetailDto>> Update(int id, [FromBody] CreateAndUpdateSinifDto updateDto)
         {
             if (!ModelState.IsValid)
@@ -56,10 +62,11 @@ namespace WepApi.Controllers
             if (updatedSinif == null)
                 return NotFound("Güncellenecek sınıf bulunamadı.");
 
-            return updatedSinif;
+            return Ok(updatedSinif);
         }
 
         [HttpDelete("{id:int}")]
+        [Authorize(Roles = "MudurYardimcisi,Mudur")]
         public async Task<IActionResult> Delete(int id)
         {
             var result = await service.DeleteSinifAsync(id);

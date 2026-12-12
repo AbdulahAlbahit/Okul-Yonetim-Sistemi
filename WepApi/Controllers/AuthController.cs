@@ -9,7 +9,7 @@ namespace WepApi.Controllers
 {
     [ApiController]
     [Route("[controller]")]
-    public class AuthController(IAuthService authService) : ControllerBase
+    public class AuthController(IAuthService authService) : BaseApiController
     {
         [HttpPost("login")]
         public async Task<ActionResult<TokenResponseDto>> Login([FromBody] LoginDto dto)
@@ -29,11 +29,19 @@ namespace WepApi.Controllers
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
 
-            var success = await authService.ChangePasswordAsync(dto);
-            if (!success)
-                return BadRequest("Eski şifre hatalı veya kullanıcı bulunamadı.");
+            var tokenResult = await authService.ChangePasswordAsync(GetCurrentUserId(), dto);
+            if (tokenResult == null)
+                return BadRequest("Mevcut şifre hatalı veya kullanıcı bulunamadı.");
 
-            return Ok(new { message = "Şifre başarıyla değiştirildi." });
+            return Ok(new { message = "Şifre başarıyla değiştirildi.", token = tokenResult });
+        }
+
+        [HttpPost("logout")]
+        [Authorize]
+        public async Task<IActionResult> Logout()
+        {
+            await authService.LogoutAsync(GetCurrentUserId());
+            return Ok(new { message = "Çıkış yapıldı ve oturum sonlandırıldı." });
         }
     }
 }

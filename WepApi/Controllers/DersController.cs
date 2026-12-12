@@ -1,99 +1,81 @@
-﻿using Application.CreationDto;
+using Application.CreationDto;
 using Application.DetailDto;
 using Application.IServices;
-using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Threading.Tasks;
 
 namespace WepApi.Controllers
-
 {
     [ApiController]
     [Route("[controller]")]
-    public class DersController(IDersService service):ControllerBase
+    [Authorize]
+    public class DersController(IDersService service) : ControllerBase
     {
-
         [HttpGet]
-        [Route("")]
-        public async Task<ActionResult<List<DersDetailDto>>> GetAllDersAsync()
+        public async Task<ActionResult<PagedResultDto<DersDetailDto>>> GetAllDersAsync(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20,
+            [FromQuery] string? search = null)
         {
-            var list = await service.GetAllDersAsync();
-            if (list == null)
-                return NotFound("Ders bulunmadi");
-
-            return Ok(list);
-
+            var result = await service.GetPagedAsync(page, pageSize, search);
+            return Ok(result);
         }
 
-
-
-        [HttpGet]
-        [Route("{id}")]
+        [HttpGet("{id:int}")]
         public async Task<ActionResult<DersDetailDto>> GetDersByIdAsync(int id)
         {
-            var ders=await service.GetDersByIdAsync(id);
-
+            var ders = await service.GetDersByIdAsync(id);
             if (ders == null)
-                return NotFound("bu id ye sahip ders bulunmadi");
+                return NotFound("Bu id'ye sahip ders bulunamadı.");
 
             return Ok(ders);
-
         }
 
-
-        [HttpGet]
-        [Route("GetByName{name}")]
+        [HttpGet("by-name/{name}")]
         public async Task<ActionResult<DersDetailDto>> GetDersByNameAsync(string name)
         {
-            var ders=await service.GetDersByName(name);
+            var ders = await service.GetDersByName(name);
             if (ders == null)
-                return NotFound("Ders bulunmadi");
-
+                return NotFound("Ders bulunamadı.");
 
             return Ok(ders);
-
         }
 
         [HttpPost]
-        [Route("")]
-        public async Task<ActionResult> AddDersAsync(CreateAndUpdateDersDto ders)
+        [Authorize(Roles = "MudurYardimcisi,Mudur")]
+        public async Task<ActionResult<DersDetailDto>> AddDersAsync([FromBody] CreateAndUpdateDersDto ders)
         {
             if (ders == null || !ModelState.IsValid)
                 return BadRequest(ModelState);
 
-          var Detail=   await service.AddDersAsync(ders);
-            return Ok(Detail);
-            
+            var detail = await service.AddDersAsync(ders);
+            return CreatedAtAction(nameof(GetDersByIdAsync), new { id = detail.Ders_Id }, detail);
         }
 
-
-        [HttpPut]
-        [Route("")]
-        public async Task<ActionResult<DersDetailDto>> UpdateDers(CreateAndUpdateDersDto ders,int id)
+        [HttpPut("{id:int}")]
+        [Authorize(Roles = "MudurYardimcisi,Mudur")]
+        public async Task<ActionResult<DersDetailDto>> UpdateDers(int id, [FromBody] CreateAndUpdateDersDto ders)
         {
             if (ders == null || !ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            var Detail=await service.UpdateDersAsync(ders, id);
+            var detail = await service.UpdateDersAsync(ders, id);
+            if (detail == null)
+                return NotFound("Güncellenecek ders bulunamadı.");
 
-            return Ok(Detail);
+            return Ok(detail);
         }
 
-
-
-        [HttpDelete]
-        [Route("{id}")]
-        public async Task<ActionResult<bool>> DeleteDersAsync(int id)
+        [HttpDelete("{id:int}")]
+        [Authorize(Roles = "MudurYardimcisi,Mudur")]
+        public async Task<IActionResult> DeleteDersAsync(int id)
         {
-          var Deleted=await service.DeleteDersAsync(id);
-            if (Deleted)
-                return Ok(Deleted);
+            var deleted = await service.DeleteDersAsync(id);
+            if (!deleted)
+                return NotFound("Silinecek ders bulunamadı.");
 
-            return BadRequest(Deleted);
-
-
+            return NoContent();
         }
-
-        
-
     }
 }
