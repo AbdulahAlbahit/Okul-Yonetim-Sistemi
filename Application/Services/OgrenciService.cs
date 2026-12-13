@@ -79,7 +79,7 @@ namespace Application.Services
             if (await repo.ExistsByNoAsync(createDto.Ogrenci_No))
                 throw new InvalidOperationException($"'{createDto.Ogrenci_No}' numaralı öğrenci sistemde zaten kayıtlı.");
 
-            var sinif = await sinifRepo.GetSinifById(createDto.Sinif_Id);
+            var (sinif, mevcutSayi) = await sinifRepo.GetSinifWithStudentCountAsync(createDto.Sinif_Id);
             if (sinif == null)
                 throw new InvalidOperationException($"ID={createDto.Sinif_Id} olan sınıf bulunamadı.");
 
@@ -87,7 +87,6 @@ namespace Application.Services
             if (veli == null)
                 throw new InvalidOperationException($"ID={createDto.Veli_Id} olan veli bulunamadı.");
 
-            int mevcutSayi = await repo.CountBySinifIdAsync(createDto.Sinif_Id);
             if (mevcutSayi >= sinif.Kapasite)
                 throw new InvalidOperationException($"'{sinif.SinifNo}' sınıfının kapasitesi ({sinif.Kapasite}) dolmuştur.");
 
@@ -96,20 +95,22 @@ namespace Application.Services
 
             int newId = await unitOfWork.ExecuteInTransactionAsync(async () =>
             {
-                var result = await repo.AddOgrenciAsync(ogrenci);
+                var result = await repo.AddWithoutSaveAsync(ogrenci);
                 await authService.CreateUserForOgrenciAsync(result);
 
                 if (akademikYilId.HasValue)
                 {
-                    await kayitRepo.AddAsync(new OgrenciKayit
+                    await kayitRepo.AddWithoutSaveAsync(new OgrenciKayit
                     {
-                        OgrenciId = result.Id,
+                        Ogrenci = result,
                         SinifId = sinif.Sinif_Id,
                         AkademikYilId = akademikYilId.Value,
                         KayitTarihi = DateTime.UtcNow,
                         AktifMi = true
                     });
                 }
+
+                await unitOfWork.SaveChangesAsync();
 
                 return result.Id;
             });
@@ -123,7 +124,7 @@ namespace Application.Services
             var existing = await repo.GetOgrenciByIdAsync(id);
             if (existing == null) return null;
 
-            var sinif = await sinifRepo.GetSinifById(updateDto.Sinif_Id);
+            var (sinif, mevcutSayi) = await sinifRepo.GetSinifWithStudentCountAsync(updateDto.Sinif_Id);
             if (sinif == null)
                 throw new InvalidOperationException($"ID={updateDto.Sinif_Id} olan sınıf bulunamadı.");
 
@@ -133,7 +134,6 @@ namespace Application.Services
 
             if (existing.Sinif_Id != updateDto.Sinif_Id)
             {
-                int mevcutSayi = await repo.CountBySinifIdAsync(updateDto.Sinif_Id, id);
                 if (mevcutSayi >= sinif.Kapasite)
                     throw new InvalidOperationException($"'{sinif.SinifNo}' sınıfının kapasitesi ({sinif.Kapasite}) dolmuştur.");
             }
@@ -145,10 +145,12 @@ namespace Application.Services
 
             await unitOfWork.ExecuteInTransactionAsync(async () =>
             {
-                await repo.UpdateOgrenciAsync(existing);
+                await repo.UpdateWithoutSaveAsync(existing);
 
                 if (sinifChanged)
                     await UpsertKayitAsync(id, sinif.Sinif_Id, sinif.AkademikYilId);
+
+                await unitOfWork.SaveChangesAsync();
             });
 
             var savedOgrenci = await repo.GetOgrenciByIdAsync(id);

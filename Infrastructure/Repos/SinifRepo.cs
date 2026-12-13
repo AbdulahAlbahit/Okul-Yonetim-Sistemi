@@ -52,6 +52,23 @@ namespace Infrastructure.Repos
                 .FirstOrDefaultAsync(a => a.Sinif_Id == id);
         }
 
+        public async Task<(Sinif? Sinif, int MevcutOgrenciSayisi)> GetSinifWithStudentCountAsync(int id)
+        {
+            var result = await context.Sinifs
+                .Where(s => s.Sinif_Id == id)
+                .AsNoTracking()
+                .Select(s => new
+                {
+                    Sinif = s,
+                    MevcutOgrenciSayisi = s.Ogrenciler.Count()
+                })
+                .FirstOrDefaultAsync();
+
+            return result == null
+                ? (null, 0)
+                : (result.Sinif, result.MevcutOgrenciSayisi);
+        }
+
         public async Task<Sinif?> GetSinifBySinifNo(string sinifNo)
         {
             return await context.Sinifs

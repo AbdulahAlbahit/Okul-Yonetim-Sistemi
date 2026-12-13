@@ -15,7 +15,9 @@ namespace Domain.Interface
         Task<int> CountBySinifIdAsync(int sinifId, int? excludeOgrenciId = null);
         Task<bool> ExistsByNoAsync(string ogrenciNo, int? excludeId = null);
         Task<Ogrenci> AddOgrenciAsync(Ogrenci ogrenci);
+        Task<Ogrenci> AddWithoutSaveAsync(Ogrenci ogrenci);
         Task<Ogrenci> UpdateOgrenciAsync(Ogrenci ogrenci);
+        Task<Ogrenci> UpdateWithoutSaveAsync(Ogrenci ogrenci);
         Task<bool> DeleteOgrenciAsync(int id);
     }
 }

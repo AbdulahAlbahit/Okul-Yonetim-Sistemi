@@ -54,6 +54,12 @@ namespace Infrastructure.Repos
             return user;
         }
 
+        public async Task<User> AddWithoutSaveAsync(User user)
+        {
+            await context.Users.AddAsync(user);
+            return user;
+        }
+
         public async Task<bool> GirisNoExistsAsync(string girisNo)
         {
             return await context.Users.AnyAsync(u => u.GirisNo == girisNo);

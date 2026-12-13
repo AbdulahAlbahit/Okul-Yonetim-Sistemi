@@ -12,6 +12,7 @@ namespace Domain.Interface
         Task<User> GetByPersonelIdAsync(int personelId);
         Task<List<User>> GetByOgrenciIdsAsync(List<int> ogrenciIds);
         Task<User> AddAsync(User user);
+        Task<User> AddWithoutSaveAsync(User user);
         Task UpdateAsync(User user);
         Task<bool> GirisNoExistsAsync(string girisNo);
         Task DeleteByOgrenciIdAsync(int ogrenciId);

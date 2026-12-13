@@ -33,10 +33,22 @@ namespace Infrastructure.Repos
             return kayit;
         }
 
+        public async Task<OgrenciKayit> AddWithoutSaveAsync(OgrenciKayit kayit)
+        {
+            await context.OgrenciKayitlar.AddAsync(kayit);
+            return kayit;
+        }
+
         public async Task UpdateAsync(OgrenciKayit kayit)
         {
             context.OgrenciKayitlar.Update(kayit);
             await context.SaveChangesAsync();
+        }
+
+        public Task UpdateWithoutSaveAsync(OgrenciKayit kayit)
+        {
+            context.OgrenciKayitlar.Update(kayit);
+            return Task.CompletedTask;
         }
 
         public async Task DeactivateAllForOgrenciAsync(int ogrenciId)

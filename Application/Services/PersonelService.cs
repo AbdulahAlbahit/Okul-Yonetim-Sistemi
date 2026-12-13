@@ -25,6 +25,7 @@ namespace Application.Services
             if (await repo.ExistsByTcAsync(createdPersonel.TC))
                 throw new InvalidOperationException($"'{createdPersonel.TC}' TC kimlik numarasına sahip personel zaten mevcut.");
 
+            ValidateMudurAtamasi(createdPersonel.jobTitle);
             await ValidatePersonelDersAsync(createdPersonel.jobTitle, createdPersonel.DersId);
 
             var personel = mapper.Map<Personel>(createdPersonel);
@@ -91,6 +92,7 @@ namespace Application.Services
             var existingPersonel = await repo.GetPersonelByIdAsync(PersonelId);
             if (existingPersonel == null) return null;
 
+            ValidateMudurAtamasi(personel.jobTitle, existingPersonel.jobTitle);
             await ValidatePersonelDersAsync(personel.jobTitle, personel.DersId);
 
             var eskiJobTitle = existingPersonel.jobTitle;
@@ -139,6 +141,12 @@ namespace Application.Services
                 if (ders == null)
                     throw new InvalidOperationException($"ID={dersId.Value} olan ders bulunamadı.");
             }
+        }
+
+        private static void ValidateMudurAtamasi(JobTitle requestedJobTitle, JobTitle? existingJobTitle = null)
+        {
+            if (requestedJobTitle == JobTitle.Mudur && existingJobTitle != JobTitle.Mudur)
+                throw new InvalidOperationException("Müdür unvanı terfi yoluyla verilemez; müdür ataması bakanlık tarafından yapılmalıdır.");
         }
     }
 }

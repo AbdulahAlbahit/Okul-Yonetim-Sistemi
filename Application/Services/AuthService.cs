@@ -66,12 +66,12 @@ namespace Application.Services
                 GirisNo = ogrenci.Ogrenci_No,
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(ogrenci.Ogrenci_No),
                 Role = Role.Ogrenci,
-                Ogrenci_id = ogrenci.Id,
+                Ogrenci = ogrenci,
                 IsFirstLogin = true,
                 TokenVersion = 1
             };
 
-            await userRepo.AddAsync(user);
+            await userRepo.AddWithoutSaveAsync(user);
         }
 
         public async Task CreateUserForPersonelAsync(Personel personel)

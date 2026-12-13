@@ -6,6 +6,8 @@ namespace Infrastructure
 {
     public class UnitOfWork(AppDbContext context) : IUnitOfWork
     {
+        public Task SaveChangesAsync() => context.SaveChangesAsync();
+
         public async Task ExecuteInTransactionAsync(Func<Task> action)
         {
             await using var transaction = await context.Database.BeginTransactionAsync();

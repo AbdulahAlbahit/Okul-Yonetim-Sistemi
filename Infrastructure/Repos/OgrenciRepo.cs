@@ -109,11 +109,23 @@ namespace Infrastructure.Repos
             return ogrenci;
         }
 
+        public async Task<Ogrenci> AddWithoutSaveAsync(Ogrenci ogrenci)
+        {
+            await context.Ogrencis.AddAsync(ogrenci);
+            return ogrenci;
+        }
+
         public async Task<Ogrenci> UpdateOgrenciAsync(Ogrenci ogrenci)
         {
             context.Ogrencis.Update(ogrenci);
             await context.SaveChangesAsync();
             return ogrenci;
+        }
+
+        public Task<Ogrenci> UpdateWithoutSaveAsync(Ogrenci ogrenci)
+        {
+            context.Ogrencis.Update(ogrenci);
+            return Task.FromResult(ogrenci);
         }
 
         public async Task<bool> DeleteOgrenciAsync(int id)
