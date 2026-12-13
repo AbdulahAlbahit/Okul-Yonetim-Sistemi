@@ -4,7 +4,7 @@ services:
     restart: always
     environment:
       - ACCEPT_EULA=Y
-      - MSSQL_SA_PASSWORD=abdulah123A
+      - MSSQL_SA_PASSWORD=${DB_PASSWORD}
     ports:
       - "1433:1433"
     volumes:
@@ -17,7 +17,8 @@ services:
     restart: on-failure
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - ConnectionStrings__DefaultConnection=Server=database;Database=SchoolMangementSystem;User Id=sa;Password=abdulah123A;TrustServerCertificate=True;
+      - ConnectionStrings__DefaultConnection=Server=database;Database=SchoolMangementSystem;User Id=sa;Password=${DB_PASSWORD};TrustServerCertificate=True;
+      - Jwt__Key=${JWT_KEY}
     ports:
       - "8080:8080"
     depends_on:

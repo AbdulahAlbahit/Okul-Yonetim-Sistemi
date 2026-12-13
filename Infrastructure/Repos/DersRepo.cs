@@ -1,13 +1,13 @@
 ﻿using Domain.Entity;
 using Domain.Interface;
 using Microsoft.EntityFrameworkCore;
-using System;
 using System.Collections.Generic;
-using System.Text;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Infrastructure.Repos
 {
-    internal class DersRepo (AppDbContext context): IDersRepo
+    internal class DersRepo(AppDbContext context) : IDersRepo
     {
         public async Task<Ders> AddDersAsync(Ders ders)
         {
@@ -18,41 +18,63 @@ namespace Infrastructure.Repos
 
         public async Task<bool> DeleteDersAsync(int id)
         {
-            var ders = await GetDersByIdAsync(id);
-            if (ders != null)
-            {
-                context.Derss.Remove(ders);
-                await context.SaveChangesAsync();
-                return true;
-            }
+            var ders = await context.Derss.FirstOrDefaultAsync(a => a.Ders_Id == id);
+            if (ders == null)
+                return false;
 
-
-            return false; ;
+            context.Derss.Remove(ders);
+            await context.SaveChangesAsync();
+            return true;
         }
 
         public async Task<List<Ders>> GetAllDersAsync()
         {
-            var list = await context.Derss.Include(a => a.Personels).AsNoTracking().ToListAsync();
-
-            return list;
+            return await context.Derss.Include(a => a.Personels).AsNoTracking().ToListAsync();
         }
 
-        public async Task<Ders> GetDersByIdAsync(int id)
+        public async Task<(List<Ders> Items, int TotalCount)> GetPagedAsync(int page, int pageSize, string? search = null)
         {
-            var Ders = await context.Derss.Include(a => a.Personels).AsNoTracking().FirstOrDefaultAsync(a => a.Ders_Id == id);
-            return Ders;
+            var query = context.Derss.Include(a => a.Personels).AsNoTracking().AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                query = query.Where(d => d.DersAdi.Contains(term));
+            }
+
+            int totalCount = await query.CountAsync();
+            var items = await query
+                .OrderBy(d => d.DersAdi)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            return (items, totalCount);
         }
 
-        public async Task<Ders> GetDersByName(string name)
+        public async Task<Ders?> GetDersByIdAsync(int id)
         {
-            var ders = await context.Derss.Include(a => a.Personels).AsNoTracking().FirstOrDefaultAsync(a => a.DersAdi == name);
-            return ders;
+            return await context.Derss.Include(a => a.Personels).AsNoTracking().FirstOrDefaultAsync(a => a.Ders_Id == id);
+        }
+
+        public async Task<Ders?> GetDersByName(string name)
+        {
+            return await context.Derss.Include(a => a.Personels).AsNoTracking().FirstOrDefaultAsync(a => a.DersAdi == name);
+        }
+
+        public async Task<bool> ExistsByNameAsync(string name, int? excludeId = null)
+        {
+            var normalized = name.Trim().ToLower();
+            var query = context.Derss.Where(d => d.DersAdi.ToLower() == normalized);
+            if (excludeId.HasValue)
+                query = query.Where(d => d.Ders_Id != excludeId.Value);
+
+            return await query.AnyAsync();
         }
 
         public async Task<List<Ders>> GetDerslerByIdsAsync(List<int> id)
         {
-            var dersler = await context.Derss.Where(a => id.Contains(a.Ders_Id)).AsNoTracking().ToListAsync() ;
-            return dersler; 
+            return await context.Derss.Where(a => id.Contains(a.Ders_Id)).AsNoTracking().ToListAsync();
         }
 
         public async Task UpdateDersAsync(Ders ders)

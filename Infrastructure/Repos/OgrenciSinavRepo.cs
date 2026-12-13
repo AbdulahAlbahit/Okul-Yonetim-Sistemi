@@ -13,36 +13,34 @@ namespace Infrastructure.Repos
         {
             return await context.OgrenciSinavs
                 .Include(a => a.Ogrenci)
-                .Include(a => a.Sinav)
-                    .ThenInclude(s => s.ders)
-                .Include(a => a.Sinav)
-                    .ThenInclude(s => s.personel)
+                .Include(a => a.Sinav).ThenInclude(s => s.ders)
+                .Include(a => a.Sinav).ThenInclude(s => s.personel)
+                .Include(a => a.Sinav).ThenInclude(s => s.Sinif)
+                .Include(a => a.Sinav).ThenInclude(s => s.Donem)
                 .AsNoTracking()
                 .ToListAsync();
         }
 
-        public async Task<OgrenciSinav> GetOgrenciSinavByIdAsync(int id)
+        public async Task<OgrenciSinav?> GetOgrenciSinavByIdAsync(int id)
         {
-            var result = await context.OgrenciSinavs
+            return await context.OgrenciSinavs
                 .Include(a => a.Ogrenci)
-                .Include(a => a.Sinav)
-                    .ThenInclude(s => s.ders)
-                .Include(a => a.Sinav)
-                    .ThenInclude(s => s.personel)
+                .Include(a => a.Sinav).ThenInclude(s => s.ders)
+                .Include(a => a.Sinav).ThenInclude(s => s.personel)
+                .Include(a => a.Sinav).ThenInclude(s => s.Sinif)
+                .Include(a => a.Sinav).ThenInclude(s => s.Donem)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(a => a.Ogrenci_Sinav_Id == id);
-                
-            return result ?? new OgrenciSinav();
         }
 
         public async Task<List<OgrenciSinav>> GetOgrenciSinavlarByOgrenciIdAsync(int ogrenciId)
         {
             return await context.OgrenciSinavs
                 .Include(a => a.Ogrenci)
-                .Include(a => a.Sinav)
-                    .ThenInclude(s => s.ders)
-                .Include(a => a.Sinav)
-                    .ThenInclude(s => s.personel)
+                .Include(a => a.Sinav).ThenInclude(s => s.ders)
+                .Include(a => a.Sinav).ThenInclude(s => s.personel)
+                .Include(a => a.Sinav).ThenInclude(s => s.Sinif)
+                .Include(a => a.Sinav).ThenInclude(s => s.Donem)
                 .Where(a => a.Ogrenci_id == ogrenciId)
                 .AsNoTracking()
                 .ToListAsync();
@@ -52,24 +50,48 @@ namespace Infrastructure.Repos
         {
             return await context.OgrenciSinavs
                 .Include(a => a.Ogrenci)
-                .Include(a => a.Sinav)
-                    .ThenInclude(s => s.ders)
-                .Include(a => a.Sinav)
-                    .ThenInclude(s => s.personel)
+                .Include(a => a.Sinav).ThenInclude(s => s.ders)
+                .Include(a => a.Sinav).ThenInclude(s => s.personel)
+                .Include(a => a.Sinav).ThenInclude(s => s.Sinif)
+                .Include(a => a.Sinav).ThenInclude(s => s.Donem)
                 .Where(a => a.Sinav_id == sinavId)
                 .AsNoTracking()
                 .ToListAsync();
         }
 
-        public async Task<List<OgrenciSinav>> GetOgrenciSinavlarByOgrenciAndDersIdAsync(int ogrenciId, int dersId)
+        public async Task<List<OgrenciSinav>> GetOgrenciSinavlarByOgrenciAndDersIdAsync(int ogrenciId, int dersId, int? donemId = null)
         {
-            return await context.OgrenciSinavs
+            var query = context.OgrenciSinavs
                 .Include(a => a.Ogrenci)
-                .Include(a => a.Sinav)
-                    .ThenInclude(s => s.ders)
+                .Include(a => a.Sinav).ThenInclude(s => s.ders)
+                .Include(a => a.Sinav).ThenInclude(s => s.Donem)
                 .Where(a => a.Ogrenci_id == ogrenciId && a.Sinav.Ders_Id == dersId)
-                .AsNoTracking()
-                .ToListAsync();
+                .AsNoTracking();
+
+            if (donemId.HasValue)
+                query = query.Where(a => a.Sinav.DonemId == donemId.Value);
+
+            return await query.ToListAsync();
+        }
+
+        public async Task<List<OgrenciSinav>> GetOgrenciSinavlarByOgrenciAndDonemAsync(int ogrenciId, int? donemId = null)
+        {
+            var query = context.OgrenciSinavs
+                .Include(a => a.Ogrenci)
+                .Include(a => a.Sinav).ThenInclude(s => s.ders)
+                .Include(a => a.Sinav).ThenInclude(s => s.Donem)
+                .Where(a => a.Ogrenci_id == ogrenciId)
+                .AsNoTracking();
+
+            if (donemId.HasValue)
+                query = query.Where(a => a.Sinav.DonemId == donemId.Value);
+
+            return await query.ToListAsync();
+        }
+
+        public async Task<bool> ExistsAsync(int ogrenciId, int sinavId)
+        {
+            return await context.OgrenciSinavs.AnyAsync(a => a.Ogrenci_id == ogrenciId && a.Sinav_id == sinavId);
         }
 
         public async Task<OgrenciSinav> AddOgrenciSinavAsync(OgrenciSinav ogrenciSinav)

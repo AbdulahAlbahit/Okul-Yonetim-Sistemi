@@ -7,8 +7,9 @@ namespace Application.IServices
 {
     public interface IAuthService
     {
-        Task<TokenResponseDto> LoginAsync(LoginDto loginDto);
-        Task<bool> ChangePasswordAsync(ChangePasswordDto dto);
+        Task<TokenResponseDto?> LoginAsync(LoginDto loginDto);
+        Task<TokenResponseDto?> ChangePasswordAsync(int userId, ChangePasswordDto dto);
+        Task LogoutAsync(int userId);
         Task CreateUserForOgrenciAsync(Ogrenci ogrenci);
         Task CreateUserForPersonelAsync(Personel personel);
     }

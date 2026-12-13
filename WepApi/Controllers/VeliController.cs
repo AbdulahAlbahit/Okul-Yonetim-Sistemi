@@ -1,86 +1,73 @@
-﻿using Application.CreationDto;
+using Application.CreationDto;
 using Application.DetailDto;
 using Application.IServices;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Threading.Tasks;
 
 namespace WepApi.Controllers
 {
     [ApiController]
     [Route("[controller]")]
+    [Authorize]
     public class VeliController(IVeliService service) : ControllerBase
     {
-
         [HttpPost]
-        [Route("")]
-        public async Task<ActionResult<VeliDetailDto>> AddVeliAsync(UpdateAndCreateVeli veli)
+        [Authorize(Roles = "MudurYardimcisi,Mudur")]
+        public async Task<ActionResult<VeliDetailDto>> AddVeliAsync([FromBody] UpdateAndCreateVeli veli)
         {
-
-            if(veli==null|| !ModelState.IsValid)
+            if (veli == null || !ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            var DetailVeli=await service.AddVeli(veli);
-
-            return Ok(DetailVeli);
-
-
+            var detailVeli = await service.AddVeli(veli);
+            return CreatedAtAction(nameof(GetById), new { id = detailVeli.Veli_Id }, detailVeli);
         }
 
-
-
         [HttpGet]
-        [Route("")]
-        public async Task<ActionResult<List<VeliDetailDto>>> GetVeliById()
+        [Authorize(Roles = "Ogretmen,MudurYardimcisi,Mudur")]
+        public async Task<ActionResult<PagedResultDto<VeliDetailDto>>> GetPaged(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20,
+            [FromQuery] string? search = null)
         {
-            var list=await service.GetAllVeliAsync();
-
-            if (list == null)
-                return NotFound("hic bir veli kaydi bulunmadi");
-            return Ok(list);    
-
+            var result = await service.GetPagedAsync(page, pageSize, search);
+            return Ok(result);
         }
 
-
-        [HttpGet]
-        [Route("{id}")]
-        public async Task<ActionResult<VeliDetailDto>> GetAllVeliAsync(int id)
+        [HttpGet("{id:int}")]
+        [Authorize(Roles = "Ogretmen,MudurYardimcisi,Mudur")]
+        public async Task<ActionResult<VeliDetailDto>> GetById(int id)
         {
             var veli = await service.GetVeliById(id);
-
             if (veli == null)
-                return NotFound("hic bir veli kaydi bulunmadi");
+                return NotFound("Veli kaydı bulunamadı.");
+
             return Ok(veli);
-
         }
 
-        [HttpPut]
-        [Route("")]
-        public async Task<ActionResult<VeliDetailDto>> UpdateVeliAsync(UpdateAndCreateVeli veli ,int id)
+        [HttpPut("{id:int}")]
+        [Authorize(Roles = "MudurYardimcisi,Mudur")]
+        public async Task<ActionResult<VeliDetailDto>> UpdateVeliAsync(int id, [FromBody] UpdateAndCreateVeli veli)
         {
-            var UpdatedVeli = await service.UpdateVeli(veli ,id);
+            if (veli == null || !ModelState.IsValid)
+                return BadRequest(ModelState);
 
-            if (UpdatedVeli == null)
-                return NotFound("veli bulunmadi");
+            var updatedVeli = await service.UpdateVeli(veli, id);
+            if (updatedVeli == null)
+                return NotFound("Veli bulunamadı.");
 
-            return Ok(UpdatedVeli);
-
+            return Ok(updatedVeli);
         }
 
-
-        [HttpDelete]
-        [Route("")]
-        public async Task<ActionResult<bool>> DeleteVeli(int id)
+        [HttpDelete("{id:int}")]
+        [Authorize(Roles = "MudurYardimcisi,Mudur")]
+        public async Task<IActionResult> DeleteVeli(int id)
         {
-            var Deleted = await service.DeleteVeli(id);
+            var deleted = await service.DeleteVeli(id);
+            if (!deleted)
+                return NotFound("Silinecek veli bulunamadı.");
 
-            if (Deleted)
-                NoContent();
-
-            return BadRequest(false);
-                
-
+            return NoContent();
         }
-
-
-
     }
 }

@@ -2,6 +2,7 @@ using Domain.Entity;
 using Domain.Interface;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Infrastructure.Repos
@@ -13,22 +14,21 @@ namespace Infrastructure.Repos
             return await context.Sinavs
                 .Include(a => a.ders)
                 .Include(a => a.personel)
+                .Include(a => a.Sinif)
+                .Include(a => a.Donem)
                 .AsNoTracking()
                 .ToListAsync();
         }
 
-        public async Task<Sinav> GetSinavByIdAsync(int id)
+        public async Task<Sinav?> GetSinavByIdAsync(int id)
         {
-            var sinav = await context.Sinavs
+            return await context.Sinavs
                 .Include(a => a.ders)
                 .Include(a => a.personel)
+                .Include(a => a.Sinif)
+                .Include(a => a.Donem)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(a => a.Sinav_Id == id);
-
-            if (sinav != null)
-                return sinav;
-
-            return new Sinav();
         }
 
         public async Task<List<Sinav>> GetSinavlarByDersIdAsync(int dersId)
@@ -36,6 +36,8 @@ namespace Infrastructure.Repos
             return await context.Sinavs
                 .Include(a => a.ders)
                 .Include(a => a.personel)
+                .Include(a => a.Sinif)
+                .Include(a => a.Donem)
                 .Where(a => a.Ders_Id == dersId)
                 .AsNoTracking()
                 .ToListAsync();
@@ -46,6 +48,8 @@ namespace Infrastructure.Repos
             return await context.Sinavs
                 .Include(a => a.ders)
                 .Include(a => a.personel)
+                .Include(a => a.Sinif)
+                .Include(a => a.Donem)
                 .Where(a => a.Hoca_Id == hocaId)
                 .AsNoTracking()
                 .ToListAsync();

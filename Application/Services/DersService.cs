@@ -1,29 +1,28 @@
-﻿using Application.CreationDto;
+using Application.CreationDto;
 using Application.DetailDto;
 using Application.IServices;
 using AutoMapper;
+using Domain.Entity;
 using Domain.Interface;
 using System;
 using System.Collections.Generic;
-using System.Text;
-using Domain.Entity;
-using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
+
 namespace Application.Services
 {
-    public class DersService(IDersRepo DersRepo,IMapper mapper,IPersonelRepo PerRepo ): IDersService
+    public class DersService(IDersRepo DersRepo, IMapper mapper) : IDersService
     {
         public async Task<DersDetailDto> AddDersAsync(CreateAndUpdateDersDto ders)
         {
-            var Ders = mapper.Map<Ders>(ders);
+            string normalizedName = ders.DersAdi.Trim();
+            if (await DersRepo.ExistsByNameAsync(normalizedName))
+                throw new InvalidOperationException($"'{normalizedName}' adında bir ders zaten mevcut.");
 
-          var AddedDers=  await DersRepo.AddDersAsync(Ders);
-    
-            var Detail = mapper.Map<DersDetailDto>(AddedDers);
-          
-            return Detail;
+            var entity = mapper.Map<Ders>(ders);
+            entity.DersAdi = normalizedName;
 
-
-
+            var addedDers = await DersRepo.AddDersAsync(entity);
+            return mapper.Map<DersDetailDto>(addedDers);
         }
 
         public async Task<bool> DeleteDersAsync(int id)
@@ -33,69 +32,51 @@ namespace Application.Services
 
         public async Task<List<DersDetailDto>> GetAllDersAsync()
         {
-
-            var Dersler = await DersRepo.GetAllDersAsync();
-            if (Dersler != null)
-            {
-                
-                var mappedlist=mapper.Map<List<DersDetailDto>>(Dersler);
-
-                return mappedlist;
-            }
-
-
-            return new List<DersDetailDto>();
-
-
+            var dersler = await DersRepo.GetAllDersAsync();
+            return dersler == null ? new List<DersDetailDto>() : mapper.Map<List<DersDetailDto>>(dersler);
         }
 
-        public async Task<DersDetailDto> GetDersByIdAsync(int id)
+        public async Task<PagedResultDto<DersDetailDto>> GetPagedAsync(int page, int pageSize, string? search = null)
         {
+            page = page < 1 ? 1 : page;
+            pageSize = pageSize < 1 ? 20 : (pageSize > 100 ? 100 : pageSize);
 
-            var Ders = await DersRepo.GetDersByIdAsync(id);
-            if (Ders != null)
+            var (items, totalCount) = await DersRepo.GetPagedAsync(page, pageSize, search);
+            return new PagedResultDto<DersDetailDto>
             {
-                var DersDetail = mapper.Map<DersDetailDto>(Ders);
-                return DersDetail;
-                }
+                Items = mapper.Map<List<DersDetailDto>>(items),
+                TotalCount = totalCount,
+                Page = page,
+                PageSize = pageSize
+            };
+        }
 
-                return new DersDetailDto();
-            }
-
-
-           
-        
-
-        public async Task<DersDetailDto> GetDersByName(string name)
+        public async Task<DersDetailDto?> GetDersByIdAsync(int id)
         {
+            var ders = await DersRepo.GetDersByIdAsync(id);
+            return ders == null ? null : mapper.Map<DersDetailDto>(ders);
+        }
 
+        public async Task<DersDetailDto?> GetDersByName(string name)
+        {
             var ders = await DersRepo.GetDersByName(name);
-            if (ders != null)
-            {
-                var Detail = mapper.Map<DersDetailDto>(ders);
-               
-                return Detail;
-            }
-
-            return new DersDetailDto(); ;
-
+            return ders == null ? null : mapper.Map<DersDetailDto>(ders);
         }
 
-        public async Task<DersDetailDto> UpdateDersAsync(CreateAndUpdateDersDto ders, int id)
+        public async Task<DersDetailDto?> UpdateDersAsync(CreateAndUpdateDersDto ders, int id)
         {
-
             var existingDers = await DersRepo.GetDersByIdAsync(id);
-            if (existingDers != null)
-            {
-                mapper.Map(ders, existingDers);
+            if (existingDers == null) return null;
 
-                await DersRepo.UpdateDersAsync(existingDers);
-                var Detail = mapper.Map<DersDetailDto>(existingDers);
-               
-                return Detail;
-            }
+            string normalizedName = ders.DersAdi.Trim();
+            if (await DersRepo.ExistsByNameAsync(normalizedName, id))
+                throw new InvalidOperationException($"'{normalizedName}' adında bir ders zaten mevcut.");
 
-            return new DersDetailDto(); ;
+            existingDers.DersAdi = normalizedName;
+            await DersRepo.UpdateDersAsync(existingDers);
+
+            var loaded = await DersRepo.GetDersByIdAsync(id);
+            return mapper.Map<DersDetailDto>(loaded);
         }
     }
 }

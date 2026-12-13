@@ -4,6 +4,7 @@ using Application.IServices;
 using Application.UpdateDto;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace WepApi.Controllers
@@ -11,13 +12,13 @@ namespace WepApi.Controllers
     [ApiController]
     [Route("[controller]")]
     [Authorize]
-    public class SinavController(ISinavService service) : ControllerBase
+    public class SinavController(ISinavService service) : BaseApiController
     {
         [HttpGet]
-        public async Task<ActionResult<System.Collections.Generic.List<SinavDetailDto>>> GetAll()
+        public async Task<ActionResult<List<SinavDetailDto>>> GetAll()
         {
             var list = await service.GetAllSinavAsync();
-            return list;
+            return Ok(list);
         }
 
         [HttpGet("{id:int}")]
@@ -26,30 +27,22 @@ namespace WepApi.Controllers
             var sinav = await service.GetSinavByIdAsync(id);
             if (sinav == null)
                 return NotFound("Bu id ile sınav bulunamadı.");
-            return sinav;
+            return Ok(sinav);
         }
 
         [HttpGet("by-ders/{dersId:int}")]
-        public async Task<ActionResult<System.Collections.Generic.List<SinavDetailDto>>> GetByDers(int dersId)
+        public async Task<ActionResult<List<SinavDetailDto>>> GetByDers(int dersId)
         {
             var list = await service.GetSinavlarByDersIdAsync(dersId);
-            return list;
+            return Ok(list);
         }
 
         [HttpGet("by-hoca/{hocaId:int}")]
-        public async Task<ActionResult<System.Collections.Generic.List<SinavDetailDto>>> GetByHoca(int hocaId)
+        [Authorize(Roles = "Ogretmen,MudurYardimcisi,Mudur")]
+        public async Task<ActionResult<List<SinavDetailDto>>> GetByHoca(int hocaId)
         {
             var list = await service.GetSinavlarByHocaIdAsync(hocaId);
-            return list;
-        }
-
-        private bool IsAuthorizedTeacher(int hocaId)
-        {
-            var personelIdClaim = User.FindFirst("PersonelId")?.Value;
-            if (string.IsNullOrEmpty(personelIdClaim) || !int.TryParse(personelIdClaim, out int loggedInHocaId))
-                return false;
-
-            return loggedInHocaId == hocaId;
+            return Ok(list);
         }
 
         [HttpPost]
@@ -59,10 +52,11 @@ namespace WepApi.Controllers
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            if (!IsAuthorizedTeacher(createDto.Hoca_Id))
-                return Forbid("Sadece kendi adınıza sınav oluşturabilirsiniz. Müdürler sınav oluşturamaz.");
+            var personelId = GetCurrentPersonelId();
+            if (!personelId.HasValue)
+                return Forbidden("Öğretmen kimliği doğrulanamadı.");
 
-            var created = await service.AddSinavAsync(createDto);
+            var created = await service.AddSinavAsync(createDto, personelId.Value);
             return CreatedAtAction(nameof(GetById), new { id = created.Sinav_Id }, created);
         }
 
@@ -73,30 +67,26 @@ namespace WepApi.Controllers
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            var existingSinav = await service.GetSinavByIdAsync(id);
-            if (existingSinav == null) return NotFound();
+            var personelId = GetCurrentPersonelId();
+            if (!personelId.HasValue)
+                return Forbidden("Öğretmen kimliği doğrulanamadı.");
 
-            if (!IsAuthorizedTeacher(existingSinav.Hoca_Id))
-                return Forbid("Sadece kendi sınavlarınızı güncelleyebilirsiniz.");
-
-            var updated = await service.UpdateSinavAsync(id, updateDto);
+            var updated = await service.UpdateSinavAsync(id, updateDto, personelId.Value);
             if (updated == null)
                 return NotFound("Güncellenecek sınav bulunamadı.");
 
-            return updated;
+            return Ok(updated);
         }
 
         [HttpDelete("{id:int}")]
         [Authorize(Roles = "Ogretmen")]
         public async Task<IActionResult> Delete(int id)
         {
-            var existingSinav = await service.GetSinavByIdAsync(id);
-            if (existingSinav == null) return NotFound();
+            var personelId = GetCurrentPersonelId();
+            if (!personelId.HasValue)
+                return Forbidden("Öğretmen kimliği doğrulanamadı.");
 
-            if (!IsAuthorizedTeacher(existingSinav.Hoca_Id))
-                return Forbid("Sadece kendi sınavlarınızı silebilirsiniz.");
-
-            var result = await service.DeleteSinavAsync(id);
+            var result = await service.DeleteSinavAsync(id, personelId.Value);
             if (!result)
                 return NotFound("Silinecek sınav bulunamadı.");
 

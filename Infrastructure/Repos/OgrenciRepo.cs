@@ -2,6 +2,7 @@ using Domain.Entity;
 using Domain.Interface;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Infrastructure.Repos
@@ -17,32 +18,50 @@ namespace Infrastructure.Repos
                 .ToListAsync();
         }
 
-        public async Task<Ogrenci> GetOgrenciByIdAsync(int id)
+        public async Task<(List<Ogrenci> Items, int TotalCount)> GetPagedAsync(int page, int pageSize, string? search = null)
         {
-            var ogrenci = await context.Ogrencis
+            var query = context.Ogrencis
+                .Include(a => a.sinif)
+                .Include(a => a.veli)
+                .AsNoTracking()
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                query = query.Where(o =>
+                    o.Name.Contains(term) ||
+                    o.SecondName.Contains(term) ||
+                    o.Ogrenci_No.Contains(term));
+            }
+
+            int totalCount = await query.CountAsync();
+            var items = await query
+                .OrderBy(o => o.Name)
+                .ThenBy(o => o.SecondName)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            return (items, totalCount);
+        }
+
+        public async Task<Ogrenci?> GetOgrenciByIdAsync(int id)
+        {
+            return await context.Ogrencis
                 .Include(a => a.sinif)
                 .Include(a => a.veli)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(a => a.Id == id);
-
-            if (ogrenci != null)
-                return ogrenci;
-
-            return new Ogrenci();
         }
 
-        public async Task<Ogrenci> GetOgrenciByNoAsync(string ogrenciNo)
+        public async Task<Ogrenci?> GetOgrenciByNoAsync(string ogrenciNo)
         {
-            var ogrenci = await context.Ogrencis
+            return await context.Ogrencis
                 .Include(a => a.sinif)
                 .Include(a => a.veli)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(a => a.Ogrenci_No == ogrenciNo);
-
-            if (ogrenci != null)
-                return ogrenci;
-
-            return new Ogrenci();
         }
 
         public async Task<List<Ogrenci>> GetOgrencilerBySinifIdAsync(int sinifId)
@@ -55,10 +74,44 @@ namespace Infrastructure.Repos
                 .ToListAsync();
         }
 
+        public async Task<List<Ogrenci>> GetOgrencilerByVeliIdAsync(int veliId)
+        {
+            return await context.Ogrencis
+                .Include(a => a.sinif)
+                .Include(a => a.veli)
+                .Where(a => a.Veli_Id == veliId)
+                .AsNoTracking()
+                .ToListAsync();
+        }
+
+        public async Task<int> CountBySinifIdAsync(int sinifId, int? excludeOgrenciId = null)
+        {
+            var query = context.Ogrencis.Where(o => o.Sinif_Id == sinifId);
+            if (excludeOgrenciId.HasValue)
+                query = query.Where(o => o.Id != excludeOgrenciId.Value);
+
+            return await query.CountAsync();
+        }
+
+        public async Task<bool> ExistsByNoAsync(string ogrenciNo, int? excludeId = null)
+        {
+            var query = context.Ogrencis.Where(o => o.Ogrenci_No == ogrenciNo);
+            if (excludeId.HasValue)
+                query = query.Where(o => o.Id != excludeId.Value);
+
+            return await query.AnyAsync();
+        }
+
         public async Task<Ogrenci> AddOgrenciAsync(Ogrenci ogrenci)
         {
             await context.Ogrencis.AddAsync(ogrenci);
             await context.SaveChangesAsync();
+            return ogrenci;
+        }
+
+        public async Task<Ogrenci> AddWithoutSaveAsync(Ogrenci ogrenci)
+        {
+            await context.Ogrencis.AddAsync(ogrenci);
             return ogrenci;
         }
 
@@ -67,6 +120,12 @@ namespace Infrastructure.Repos
             context.Ogrencis.Update(ogrenci);
             await context.SaveChangesAsync();
             return ogrenci;
+        }
+
+        public Task<Ogrenci> UpdateWithoutSaveAsync(Ogrenci ogrenci)
+        {
+            context.Ogrencis.Update(ogrenci);
+            return Task.FromResult(ogrenci);
         }
 
         public async Task<bool> DeleteOgrenciAsync(int id)

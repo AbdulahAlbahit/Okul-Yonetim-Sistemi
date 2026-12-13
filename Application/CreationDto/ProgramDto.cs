@@ -16,7 +16,6 @@ namespace Application.CreationDto
   
         public int ders_Id { get; set; }
         public int Hoca_Id {  get; set; }
-      //  public int Sinif_id {  get; set; }
 
     }
 }
