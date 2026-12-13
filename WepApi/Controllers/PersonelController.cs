@@ -22,7 +22,7 @@ namespace WepApi.Controllers
                 return BadRequest(ModelState);
 
             var per = await service.AddPersonelAsync(personel);
-            return CreatedAtAction(nameof(GetPersonelByIdAsync), new { id = per.PerId }, per);
+            return CreatedAtAction(nameof(GetPersonelById), new { id = per.PerId }, per);
         }
 
         [HttpGet]
@@ -44,7 +44,7 @@ namespace WepApi.Controllers
         }
 
         [HttpGet("{id:int}")]
-        public async Task<ActionResult<PersonelDetailDto>> GetPersonelByIdAsync(int id)
+        public async Task<ActionResult<PersonelDetailDto>> GetPersonelById(int id)
         {
             var personel = await service.GetPersonelByIdAsync(id);
             if (personel == null)

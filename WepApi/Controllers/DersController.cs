@@ -23,7 +23,7 @@ namespace WepApi.Controllers
         }
 
         [HttpGet("{id:int}")]
-        public async Task<ActionResult<DersDetailDto>> GetDersByIdAsync(int id)
+        public async Task<ActionResult<DersDetailDto>> GetDersById(int id)
         {
             var ders = await service.GetDersByIdAsync(id);
             if (ders == null)
@@ -50,7 +50,7 @@ namespace WepApi.Controllers
                 return BadRequest(ModelState);
 
             var detail = await service.AddDersAsync(ders);
-            return CreatedAtAction(nameof(GetDersByIdAsync), new { id = detail.Ders_Id }, detail);
+            return CreatedAtAction(nameof(GetDersById), new { id = detail.Ders_Id }, detail);
         }
 
         [HttpPut("{id:int}")]

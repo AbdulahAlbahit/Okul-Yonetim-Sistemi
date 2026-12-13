@@ -1,4 +1,4 @@
-using Domain.Entity;
+﻿using Domain.Entity;
 using System.ComponentModel.DataAnnotations;
 
 namespace Application.CreationDto
@@ -6,10 +6,15 @@ namespace Application.CreationDto
     public class CreatedPersonelDto
     {
         [Required(ErrorMessage = "TC olmadan KayitYapilmaz")]
+        [Length(minimumLength:11,maximumLength:11)]
         public string TC { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Name bos olamaz")]
         public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Second Name bos olamaz")]
+        public string SecondName { get; set; } = string.Empty;
+
 
         [AllowedValues("male", "female", "MALE", "FEMALE", ErrorMessage = "Values can be onley male or female")]
         public string? Gender { get; set; }
